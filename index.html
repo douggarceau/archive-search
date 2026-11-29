@@ -124,7 +124,10 @@
 
   <div id="out" class="hidden">
     <section id="understoodSec"><div class="understood" id="understood"></div></section>
-    <section id="resultsSec"><h2 id="resultsHead">Results</h2><ol class="results" id="results"></ol></section>
+    <section id="resultsSec"><h2 id="resultsHead">Results</h2><ol class="results" id="results"></ol>
+      <h2 id="moreHead" class="hidden" style="margin-top:24px">More results <span class="small">(not ranked)</span></h2>
+      <ol class="results" id="moreList"></ol>
+      <button id="moreBtn" type="button" class="hidden" style="margin-top:12px">Show more</button></section>
     <section id="waybackSec" class="hidden"><h2>Old websites (Wayback Machine)</h2><ul class="links" id="wayback"></ul></section>
     <section id="fulltextSec" class="hidden"><h2>Search inside scanned books</h2><ul class="links" id="fulltext"></ul></section>
     <section id="tipsSec" class="hidden"><h2>Tips</h2><ul class="tips" id="tips"></ul></section>
@@ -192,6 +195,31 @@ $("form").addEventListener("submit", async e => {
   }
 });
 
+const itemHtml = r => `
+    <li class="item">
+      <a href="${esc(r.url)}" target="_blank" rel="noopener" tabindex="-1" aria-hidden="true"><img src="${esc(r.thumb)}" alt="" loading="lazy" onerror="this.style.visibility='hidden'"></a>
+      <div>
+        <a class="title" href="${esc(r.url)}" target="_blank" rel="noopener">${esc(r.title)}</a>
+        <div class="meta">${[r.creator, r.year, r.mediatype, r.downloads ? nf.format(r.downloads) + " downloads" : ""].filter(Boolean).map(esc).join(" · ")}</div>
+        ${r.reason ? `<div class="reason">${esc(r.reason)}</div>` : ""}
+        ${r.description ? `<div class="desc">${esc(r.description)}</div>` : ""}
+      </div>
+    </li>`;
+
+let moreItems = [], moreShown = 0;
+function updateMoreBtn() {
+  const left = moreItems.length - moreShown;
+  $("moreBtn").classList.toggle("hidden", left <= 0);
+  $("moreBtn").textContent = `Show ${Math.min(25, left)} more (${nf.format(left)} left)`;
+}
+$("moreBtn").addEventListener("click", () => {
+  const next = moreItems.slice(moreShown, moreShown + 25);
+  $("moreList").insertAdjacentHTML("beforeend", next.map(itemHtml).join(""));
+  moreShown += next.length;
+  $("moreHead").classList.remove("hidden");
+  updateMoreBtn();
+});
+
 function render(d, ms) {
   $("out").classList.remove("hidden");
   const u = [];
@@ -203,16 +231,14 @@ function render(d, ms) {
   $("resultsHead").textContent = results.length
     ? `Top ${results.length} of ${nf.format(d.totalPooled)} items found`
     : "No matching items found";
-  $("results").innerHTML = results.map(r => `
-    <li class="item">
-      <a href="${esc(r.url)}" target="_blank" rel="noopener" tabindex="-1" aria-hidden="true"><img src="${esc(r.thumb)}" alt="" loading="lazy" onerror="this.style.visibility='hidden'"></a>
-      <div>
-        <a class="title" href="${esc(r.url)}" target="_blank" rel="noopener">${esc(r.title)}</a>
-        <div class="meta">${[r.creator, r.year, r.mediatype, r.downloads ? nf.format(r.downloads) + " downloads" : ""].filter(Boolean).map(esc).join(" · ")}</div>
-        ${r.reason ? `<div class="reason">${esc(r.reason)}</div>` : ""}
-        ${r.description ? `<div class="desc">${esc(r.description)}</div>` : ""}
-      </div>
-    </li>`).join("");
+  $("results").innerHTML = results.map(itemHtml).join("");
+
+
+  moreItems = d.more || [];
+  moreShown = 0;
+  $("moreList").innerHTML = "";
+  $("moreHead").classList.add("hidden");
+  updateMoreBtn();
 
   const wb = d.wayback || [];
   $("waybackSec").classList.toggle("hidden", !wb.length);

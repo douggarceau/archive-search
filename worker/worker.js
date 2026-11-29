@@ -18,6 +18,7 @@ const MAX_FULLTEXT = 6;
 const ROWS = 50;
 const RANK_POOL = 60;
 const RANK_RETURN = 25;
+const MAX_MORE = 300; // unranked extras sent for "Show more"
 
 const TYPE_FILTERS = {
   any: null,
@@ -515,12 +516,26 @@ async function runSearch(params, env) {
     if (!ranked.length) ranked = candidates.slice(0, RANK_RETURN).map(c => ({ ...c, reason: "" }));
   }
 
+  // Everything else the searches found, unranked, for "Show more".
+  const rankedIds = new Set(ranked.map(r => r.identifier));
+  const more = [...pool.values()]
+    .filter(c => !rankedIds.has(c.identifier))
+    .sort((a, b) => b.hits - a.hits || a.bestPos - b.bestPos || b.downloads - a.downloads)
+    .slice(0, MAX_MORE);
+
   // Respect the chosen sort for display order.
   const yearNum = r => parseInt(r.year, 10) || null;
-  if (params.sort === "downloads") ranked.sort((a, b) => b.downloads - a.downloads);
-  if (params.sort === "newest") ranked.sort((a, b) => (yearNum(b) ?? -1e9) - (yearNum(a) ?? -1e9));
-  if (params.sort === "oldest") ranked.sort((a, b) => (yearNum(a) ?? 1e9) - (yearNum(b) ?? 1e9));
-  if (params.sort === "added") ranked.sort((a, b) => b.addeddate.localeCompare(a.addeddate));
+  for (const list of [ranked, more]) {
+    if (params.sort === "downloads") list.sort((a, b) => b.downloads - a.downloads);
+    if (params.sort === "newest") list.sort((a, b) => (yearNum(b) ?? -1e9) - (yearNum(a) ?? -1e9));
+    if (params.sort === "oldest") list.sort((a, b) => (yearNum(a) ?? 1e9) - (yearNum(b) ?? 1e9));
+    if (params.sort === "added") list.sort((a, b) => b.addeddate.localeCompare(a.addeddate));
+  }
+  const shape = ({ from, hits, bestPos, ...r }) => ({
+    ...r, foundBy: hits,
+    url: `https://archive.org/details/${encodeURIComponent(r.identifier)}`,
+    thumb: `https://archive.org/services/img/${encodeURIComponent(r.identifier)}`,
+  });
 
   return {
     understood,
@@ -539,10 +554,7 @@ async function runSearch(params, env) {
     wayback: waybackResults,
     droppedWayback: wayback.length - waybackResults.length,
     totalPooled: pool.size,
-    results: ranked.map(({ from, hits, bestPos, ...r }) => ({
-      ...r, foundBy: hits,
-      url: `https://archive.org/details/${encodeURIComponent(r.identifier)}`,
-      thumb: `https://archive.org/services/img/${encodeURIComponent(r.identifier)}`,
-    })),
+    results: ranked.map(r => ({ ...shape(r), reason: r.reason })),
+    more: more.map(r => { const x = shape(r); delete x.reason; return x; }),
   };
 }
