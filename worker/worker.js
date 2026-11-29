@@ -154,10 +154,18 @@ export default {
       result.remaining = limit.remaining;
       return json(result, result.error ? 502 : 200, rlHeaders);
     } catch (err) {
-      return json({ error: "Search failed: " + String(err && err.message || err) }, 500, rlHeaders);
+      logError("search", err);
+      return json({ error: "Search failed. Please try again in a minute." }, 500, rlHeaders);
     }
   },
 };
+
+// Full error details go to the Worker's logs (Cloudflare dashboard > Observability),
+// never to visitors. Anything that looks like an API key is masked.
+function logError(where, err) {
+  const msg = String((err && err.message) || err).replace(/sk-[A-Za-z0-9_*-]{6,}/g, "sk-[redacted]");
+  console.error(`[archive-search] ${where}: ${msg}`);
+}
 
 function json(obj, status, headers) {
   return new Response(JSON.stringify(obj), {
@@ -383,11 +391,11 @@ async function runSearch(params, env) {
     callClaude(env, system, user),
     callOpenAI(env, system, user),
   ]);
-  if (claude.status === "rejected") notes.push("Claude couldn't write searches: " + claude.reason.message);
-  if (openai.status === "rejected") notes.push("ChatGPT couldn't write searches: " + openai.reason.message);
+  if (claude.status === "rejected") { logError("claude plan", claude.reason); notes.push("Claude was unavailable for this search."); }
+  if (openai.status === "rejected") { logError("chatgpt plan", openai.reason); notes.push("ChatGPT was unavailable for this search."); }
   const claudePlan = claude.status === "fulfilled" ? claude.value : null;
   const openaiPlan = openai.status === "fulfilled" ? openai.value : null;
-  if (!claudePlan && !openaiPlan) return { error: "Neither AI could write searches.", notes };
+  if (!claudePlan && !openaiPlan) return { error: "The search service is unavailable right now. Please try again later.", notes: [] };
 
   const understood = {
     claude: claudePlan ? String(claudePlan.understood || "") : "",
@@ -426,7 +434,7 @@ async function runSearch(params, env) {
     try { reply = await callClaude(env, RULES, prompt, 1200); }
     catch (e1) {
       try { reply = await callOpenAI(env, RULES, prompt); }
-      catch (e2) { notes.push("Couldn't broaden empty searches: " + e1.message); }
+      catch (e2) { logError("broaden", e1); logError("broaden fallback", e2); notes.push("Searches that found nothing couldn't be broadened this time."); }
     }
     const items = Array.isArray(reply?.broader) ? reply.broader : [];
     await Promise.all(items.map(async b => {
@@ -501,7 +509,8 @@ async function runSearch(params, env) {
         if (ranked.length >= RANK_RETURN) break;
       }
     } catch (e) {
-      notes.push("Claude couldn't rank results, showing them by how many searches found them: " + e.message);
+      logError("rank", e);
+      notes.push("Results couldn't be ranked this time, so they're shown by how many searches found them.");
     }
     if (!ranked.length) ranked = candidates.slice(0, RANK_RETURN).map(c => ({ ...c, reason: "" }));
   }
