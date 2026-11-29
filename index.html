@@ -1,0 +1,270 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Archive Search</title>
+<meta name="description" content="A better search for the Internet Archive: Claude and ChatGPT write precise searches, run them live, and rank the real results.">
+<style>
+  :root {
+    --bg: #f7f5f0; --panel: #ffffff; --ink: #1d1b18; --muted: #6b665e; --line: #e3ded4;
+    --accent: #8a3b12; --accent-ink: #ffffff; --chip: #efe9de; --good: #2f6b3a; --warn: #9a5b00; --bad: #a12a2a;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --bg: #151412; --panel: #1f1d1a; --ink: #ece8e1; --muted: #a39d93; --line: #34312c;
+      --accent: #e08a55; --accent-ink: #1a1410; --chip: #2b2824; --good: #7cc48a; --warn: #e0b060; --bad: #f08080;
+    }
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--ink);
+    font: 16px/1.5 ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
+  .wrap { max-width: 980px; margin: 0 auto; padding: 32px 16px 64px; }
+  header h1 { font-family: Georgia, "Times New Roman", serif; font-weight: 600; font-size: 2.2rem; margin: 0 0 4px; letter-spacing: -0.01em; }
+  header p { margin: 0 0 24px; color: var(--muted); }
+  form { background: var(--panel); border: 1px solid var(--line); border-radius: 12px; padding: 16px; }
+  .qrow { display: flex; gap: 8px; }
+  #q { flex: 1; min-width: 0; font: inherit; font-size: 1.05rem; padding: 12px 14px; border: 1px solid var(--line);
+    border-radius: 8px; background: var(--bg); color: var(--ink); }
+  #q:focus, select:focus, button:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+  button { font: inherit; font-weight: 600; padding: 12px 20px; border-radius: 8px; border: 0; cursor: pointer;
+    background: var(--accent); color: var(--accent-ink); }
+  button:disabled { opacity: .6; cursor: progress; }
+  .filters { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; margin-top: 12px; }
+  label { display: block; font-size: .8rem; color: var(--muted); font-weight: 600; text-transform: uppercase; letter-spacing: .04em; }
+  select { width: 100%; margin-top: 4px; font: inherit; padding: 8px 10px; border-radius: 8px; border: 1px solid var(--line);
+    background: var(--bg); color: var(--ink); }
+  .status { margin: 20px 0 0; color: var(--muted); min-height: 1.5em; }
+  .status.error { color: var(--bad); font-weight: 600; }
+  section { margin-top: 28px; }
+  h2 { font-family: Georgia, serif; font-size: 1.3rem; font-weight: 600; margin: 0 0 10px; }
+  .understood { background: var(--panel); border: 1px solid var(--line); border-radius: 12px; padding: 14px 16px; }
+  .understood p { margin: 4px 0; }
+  .who { display: inline-block; font-size: .72rem; font-weight: 700; padding: 1px 7px; border-radius: 999px; background: var(--chip); color: var(--muted); margin-right: 6px; text-transform: uppercase; letter-spacing: .04em; }
+  ol.results { list-style: none; margin: 0; padding: 0; display: grid; gap: 10px; }
+  .item { display: grid; grid-template-columns: 72px 1fr; gap: 14px; background: var(--panel); border: 1px solid var(--line); border-radius: 12px; padding: 12px; }
+  .item img { width: 72px; height: 72px; object-fit: cover; border-radius: 6px; background: var(--chip); }
+  .item a.title { color: var(--ink); font-weight: 650; font-size: 1.05rem; text-decoration: none; }
+  .item a.title:hover { text-decoration: underline; color: var(--accent); }
+  .meta { color: var(--muted); font-size: .88rem; margin-top: 2px; }
+  .reason { margin-top: 6px; font-size: .95rem; }
+  .reason::before { content: "Why: "; font-weight: 600; color: var(--accent); }
+  .desc { margin-top: 4px; font-size: .85rem; color: var(--muted); display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+  details { background: var(--panel); border: 1px solid var(--line); border-radius: 12px; padding: 10px 16px; }
+  details + details { margin-top: 10px; }
+  summary { cursor: pointer; font-weight: 600; }
+  .srch { border-top: 1px solid var(--line); padding: 10px 0; }
+  .srch:first-of-type { border-top: 0; }
+  .srch code { display: block; font-size: .85rem; background: var(--bg); padding: 6px 8px; border-radius: 6px; margin-top: 4px; overflow-wrap: anywhere; }
+  .small code { display: inline; padding: 1px 5px; margin: 0; }
+  .count { font-weight: 700; }
+  .count.zero { color: var(--bad); } .count.some { color: var(--good); }
+  .small { font-size: .85rem; color: var(--muted); }
+  .links { list-style: none; padding: 0; margin: 0; display: grid; gap: 8px; }
+  .links li { background: var(--panel); border: 1px solid var(--line); border-radius: 10px; padding: 10px 14px; }
+  a { color: var(--accent); }
+  .tips li { margin: 4px 0; }
+  footer { margin-top: 48px; color: var(--muted); font-size: .85rem; }
+  .hidden { display: none; }
+  @media (max-width: 640px) {
+    .qrow { flex-direction: column; }
+    .filters { grid-template-columns: 1fr; }
+    .item { grid-template-columns: 56px 1fr; }
+    .item img { width: 56px; height: 56px; }
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <h1>Archive Search</h1>
+    <p>Describe what you want in plain English. Claude and ChatGPT write precise Internet Archive searches, the searches run live, and Claude ranks the real results.</p>
+  </header>
+
+  <form id="form">
+    <div class="qrow">
+      <input id="q" name="q" type="search" autocomplete="off" maxlength="500" required
+        placeholder="e.g. grateful dead shows from spring 1977" aria-label="What are you looking for?">
+      <button id="go" type="submit">Search</button>
+    </div>
+    <div class="filters">
+      <div><label for="type">Type</label>
+        <select id="type">
+          <option value="any">Any</option>
+          <option value="texts">Books and texts</option>
+          <option value="audio">Audio and music</option>
+          <option value="concerts">Live concert recordings</option>
+          <option value="video">Video and film</option>
+          <option value="software">Software and games</option>
+          <option value="images">Images and photos</option>
+          <option value="web">Old websites</option>
+        </select></div>
+      <div><label for="years">Years</label>
+        <select id="years">
+          <option value="any">Any</option>
+          <option value="pre1900">Before 1900</option>
+          <option value="1900-1949">1900–1949</option>
+          <option value="1950-1979">1950–1979</option>
+          <option value="1980-1999">1980–1999</option>
+          <option value="2000-2009">2000–2009</option>
+          <option value="2010-now">2010 to now</option>
+        </select></div>
+      <div><label for="sort">Sort</label>
+        <select id="sort">
+          <option value="best">Best match</option>
+          <option value="downloads">Most downloaded</option>
+          <option value="newest">Newest date first</option>
+          <option value="oldest">Oldest date first</option>
+          <option value="added">Recently added</option>
+        </select></div>
+    </div>
+  </form>
+
+  <p id="status" class="status" role="status" aria-live="polite"></p>
+
+  <div id="out" class="hidden">
+    <section id="understoodSec"><div class="understood" id="understood"></div></section>
+    <section id="resultsSec"><h2 id="resultsHead">Results</h2><ol class="results" id="results"></ol></section>
+    <section id="waybackSec" class="hidden"><h2>Old websites (Wayback Machine)</h2><ul class="links" id="wayback"></ul></section>
+    <section id="fulltextSec" class="hidden"><h2>Search inside scanned books</h2><ul class="links" id="fulltext"></ul></section>
+    <section id="tipsSec" class="hidden"><h2>Tips</h2><ul class="tips" id="tips"></ul></section>
+    <section>
+      <details id="searchesBox"><summary id="searchesSum">Searches that were run</summary><div id="searches"></div></details>
+      <details id="notesBox" class="hidden"><summary>Notes</summary><ul id="notes"></ul></details>
+    </section>
+  </div>
+
+  <footer>Results come from <a href="https://archive.org">archive.org</a>. This site isn't affiliated with the Internet Archive. Limit: 30 searches per hour.</footer>
+</div>
+
+<script>
+// Set this to your Cloudflare Worker's address (no trailing slash).
+const WORKER_URL = "https://archive-search.YOUR-SUBDOMAIN.workers.dev";
+
+const $ = id => document.getElementById(id);
+const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+const nf = new Intl.NumberFormat();
+const whoLabel = s => s === "claude" ? "Claude" : s === "chatgpt" ? "ChatGPT" : s;
+const whoChips = list => (list || []).map(s => `<span class="who">${esc(whoLabel(s))}</span>`).join("");
+
+function setStatus(msg, isError) {
+  $("status").textContent = msg;
+  $("status").className = "status" + (isError ? " error" : "");
+}
+
+let timer = null;
+$("form").addEventListener("submit", async e => {
+  e.preventDefault();
+  const q = $("q").value.trim();
+  if (q.length < 2) return;
+  const body = { q, type: $("type").value, years: $("years").value, sort: $("sort").value };
+  try { localStorage.setItem("as-last", JSON.stringify(body)); } catch {}
+  const url = new URL(location); url.searchParams.set("q", q);
+  for (const k of ["type", "years", "sort"]) body[k] === (k === "sort" ? "best" : "any") ? url.searchParams.delete(k) : url.searchParams.set(k, body[k]);
+  history.replaceState(null, "", url);
+
+  $("go").disabled = true;
+  const started = Date.now();
+  const steps = ["Asking Claude and ChatGPT to write searches", "Running searches on archive.org", "Ranking the results"];
+  const tick = () => {
+    const s = Math.floor((Date.now() - started) / 1000);
+    setStatus(`${steps[Math.min(2, Math.floor(s / 12))]}… ${s}s`);
+  };
+  tick(); timer = setInterval(tick, 1000);
+
+  try {
+    const res = await fetch(WORKER_URL + "/search", {
+      method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body),
+    });
+    let data = null;
+    try { data = await res.json(); } catch {}
+    if (!res.ok || !data || data.error) throw new Error((data && data.error) || `The server returned an error (${res.status}).`);
+    render(data, Date.now() - started);
+  } catch (err) {
+    setStatus(err.message === "Failed to fetch" ? "Couldn't reach the search server." : err.message, true);
+  } finally {
+    clearInterval(timer);
+    $("go").disabled = false;
+  }
+});
+
+function render(d, ms) {
+  $("out").classList.remove("hidden");
+  const u = [];
+  if (d.understood?.claude) u.push(`<p><span class="who">Claude</span>${esc(d.understood.claude)}</p>`);
+  if (d.understood?.chatgpt) u.push(`<p><span class="who">ChatGPT</span>${esc(d.understood.chatgpt)}</p>`);
+  $("understood").innerHTML = u.join("") || "<p>—</p>";
+
+  const results = d.results || [];
+  $("resultsHead").textContent = results.length
+    ? `Top ${results.length} of ${nf.format(d.totalPooled)} items found`
+    : "No matching items found";
+  $("results").innerHTML = results.map(r => `
+    <li class="item">
+      <a href="${esc(r.url)}" target="_blank" rel="noopener" tabindex="-1" aria-hidden="true"><img src="${esc(r.thumb)}" alt="" loading="lazy" onerror="this.style.visibility='hidden'"></a>
+      <div>
+        <a class="title" href="${esc(r.url)}" target="_blank" rel="noopener">${esc(r.title)}</a>
+        <div class="meta">${[r.creator, r.year, r.mediatype, r.downloads ? nf.format(r.downloads) + " downloads" : ""].filter(Boolean).map(esc).join(" · ")}</div>
+        ${r.reason ? `<div class="reason">${esc(r.reason)}</div>` : ""}
+        ${r.description ? `<div class="desc">${esc(r.description)}</div>` : ""}
+      </div>
+    </li>`).join("");
+
+  const wb = d.wayback || [];
+  $("waybackSec").classList.toggle("hidden", !wb.length);
+  $("wayback").innerHTML = wb.map(w => `
+    <li><strong>${esc(w.address)}</strong> ${whoChips(w.sources)}<br>
+      <span class="small">${esc(w.why)}</span><br>
+      <a href="${esc(w.snapshot)}" target="_blank" rel="noopener">Capture from ${esc(fmtTs(w.timestamp))}</a> ·
+      <a href="${esc(w.allCaptures)}" target="_blank" rel="noopener">All captures</a></li>`).join("");
+
+  const ft = d.fulltext || [];
+  $("fulltextSec").classList.toggle("hidden", !ft.length);
+  $("fulltext").innerHTML = ft.map(f => `
+    <li><a href="${esc(f.link)}" target="_blank" rel="noopener">${esc(f.label || f.query)}</a> ${whoChips(f.sources)}<br>
+      <span class="small">Looks for <code>${esc(f.query)}</code> inside scanned books. ${esc(f.why)}</span></li>`).join("");
+
+  const tips = d.tips || [];
+  $("tipsSec").classList.toggle("hidden", !tips.length);
+  $("tips").innerHTML = tips.map(t => `<li>${esc(t)}</li>`).join("");
+
+  const ss = d.searches || [];
+  $("searchesSum").textContent = `${ss.length} searches were run on archive.org`;
+  $("searches").innerHTML = ss.map(s => `
+    <div class="srch">
+      <strong>${esc(s.label)}</strong> ${whoChips(s.sources)}
+      <span class="count ${s.count ? "some" : "zero"}">${nf.format(s.count || 0)} found</span>
+      <div class="small">${esc(s.why)}</div>
+      ${s.broadenedFrom ? `<div class="small">Broadened from <code>${esc(s.broadenedFrom)}</code> (found 0)</div>` : ""}
+      <code>${esc(s.fullQuery)}${s.sort ? `  — sort: ${esc(s.sort)}` : ""}</code>
+      ${s.error ? `<div class="small" style="color:var(--bad)">Error: ${esc(s.error)}</div>` : ""}
+      <a class="small" href="${esc(s.link)}" target="_blank" rel="noopener">Open this search on archive.org</a>
+    </div>`).join("") + (d.droppedWayback ? `<p class="small">${d.droppedWayback} web address(es) had no Wayback captures and were dropped.</p>` : "");
+
+  const notes = d.notes || [];
+  $("notesBox").classList.toggle("hidden", !notes.length);
+  $("notes").innerHTML = notes.map(n => `<li>${esc(n)}</li>`).join("");
+
+  setStatus(`Done in ${(ms / 1000).toFixed(1)}s.${typeof d.remaining === "number" ? ` ${d.remaining} searches left this hour.` : ""}`);
+}
+
+function fmtTs(ts) {
+  const m = String(ts || "").match(/^(\d{4})(\d{2})(\d{2})/);
+  return m ? new Date(Date.UTC(+m[1], +m[2] - 1, +m[3])).toLocaleDateString(undefined, { year: "numeric", month: "short", day: "numeric", timeZone: "UTC" }) : ts;
+}
+
+// Restore from the URL (shareable links) or the last search.
+(() => {
+  const p = new URLSearchParams(location.search);
+  let saved = {};
+  try { saved = JSON.parse(localStorage.getItem("as-last") || "{}"); } catch {}
+  for (const k of ["type", "years", "sort"]) {
+    const v = p.get(k) || (p.get("q") ? null : saved[k]);
+    if (v && [...$(k).options].some(o => o.value === v)) $(k).value = v;
+  }
+  if (p.get("q")) { $("q").value = p.get("q"); $("form").requestSubmit(); }
+  else $("q").focus();
+})();
+</script>
+</body>
+</html>
