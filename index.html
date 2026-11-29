@@ -165,6 +165,9 @@ $("form").addEventListener("submit", async e => {
   const url = new URL(location); url.searchParams.set("q", q);
   for (const k of ["type", "years", "sort"]) body[k] === (k === "sort" ? "best" : "any") ? url.searchParams.delete(k) : url.searchParams.set(k, body[k]);
   history.replaceState(null, "", url);
+  if (window.parent !== window) {
+    window.parent.postMessage({ type: "archive-search-query", query: url.search }, "https://douggarceau.com");
+  }
 
   $("go").disabled = true;
   const started = Date.now();
