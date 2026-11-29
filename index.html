@@ -77,8 +77,8 @@
 <body>
 <div class="wrap">
   <header>
-    <h1>Archive Search</h1>
-    <p><a href="https://douggarceau.com/archive-search/" target="_top">Open the catalog with exact dates and paginated results</a></p>
+    <h1>AI-assisted Archive Search</h1>
+    <p><a id="catalogLink" href="https://douggarceau.com/archive-search/" target="_top">Search the full catalog and inside texts →</a></p>
     <p>Describe what you want in plain English. Claude and ChatGPT write precise Internet Archive searches, the searches run live, and Claude ranks the real results.</p>
   </header>
 
@@ -125,7 +125,7 @@
 
   <div id="out" class="hidden">
     <section id="understoodSec"><div class="understood" id="understood"></div></section>
-    <section id="resultsSec"><h2 id="resultsHead">Results</h2><ol class="results" id="results"></ol>
+    <section id="resultsSec"><h2 id="resultsHead">Results</h2><p><a id="allResults" target="_top" href="https://douggarceau.com/archive-search/">See all catalog results for this search →</a></p><ol class="results" id="results"></ol>
       <h2 id="moreHead" class="hidden" style="margin-top:24px">More results <span class="small">(not ranked)</span></h2>
       <ol class="results" id="moreList"></ol>
       <button id="moreBtn" type="button" class="hidden" style="margin-top:12px">Show more</button></section>
@@ -162,6 +162,7 @@ $("form").addEventListener("submit", async e => {
   const q = $("q").value.trim();
   if (q.length < 2) return;
   const body = { q, type: $("type").value, years: $("years").value, sort: $("sort").value };
+  updateCatalogLink(); $("allResults").href=$("catalogLink").href;
   try { localStorage.setItem("as-last", JSON.stringify(body)); } catch {}
   const url = new URL(location); url.searchParams.set("q", q);
   for (const k of ["type", "years", "sort"]) body[k] === (k === "sort" ? "best" : "any") ? url.searchParams.delete(k) : url.searchParams.set(k, body[k]);
@@ -233,8 +234,8 @@ function render(d, ms) {
 
   const results = d.results || [];
   $("resultsHead").textContent = results.length
-    ? `Top ${results.length} of ${nf.format(d.totalPooled)} items found`
-    : "No matching items found";
+    ? `${results.length} AI picks from ${nf.format(d.totalPooled)} sampled items`
+    : "No ranked picks from this sample";
   $("results").innerHTML = results.map(itemHtml).join("");
 
 
@@ -287,6 +288,16 @@ function fmtTs(ts) {
   return m ? new Date(Date.UTC(+m[1], +m[2] - 1, +m[3])).toLocaleDateString(undefined, { year: "numeric", month: "short", day: "numeric", timeZone: "UTC" }) : ts;
 }
 
+function updateCatalogLink() {
+  const url = new URL("https://douggarceau.com/archive-search/");
+  for (const key of ["q","type","years","sort"]) {
+    const value = $(key).value.trim();
+    if (value && value !== "any" && value !== "best") url.searchParams.set(key,value);
+  }
+  $("catalogLink").href=url.href;
+}
+$("form").addEventListener("input",updateCatalogLink);
+$("form").addEventListener("change",updateCatalogLink);
 // Restore from the URL (shareable links) or the last search.
 (() => {
   const p = new URLSearchParams(location.search);
@@ -298,6 +309,7 @@ function fmtTs(ts) {
   }
   if (p.get("q")) { $("q").value = p.get("q"); $("form").requestSubmit(); }
   else $("q").focus();
+  updateCatalogLink();
 })();
 </script>
 </body>
