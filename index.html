@@ -35,7 +35,7 @@
   select { width: 100%; margin-top: 4px; font: inherit; padding: 8px 10px; border-radius: 8px; border: 1px solid var(--line);
     background: var(--bg); color: var(--ink); }
   .status { margin: 20px 0 0; color: var(--muted); min-height: 1.5em; }
-  .status.error { color: var(--bad); font-weight: 600; }
+  .status.error { color: var(--bad); font-weight: 600; white-space: pre-line; overflow-wrap: anywhere; }
   section { margin-top: 28px; }
   h2 { font-family: Georgia, serif; font-size: 1.3rem; font-weight: 600; margin: 0 0 10px; }
   .understood { background: var(--panel); border: 1px solid var(--line); border-radius: 12px; padding: 14px 16px; }
@@ -178,7 +178,11 @@ $("form").addEventListener("submit", async e => {
     });
     let data = null;
     try { data = await res.json(); } catch {}
-    if (!res.ok || !data || data.error) throw new Error((data && data.error) || `The server returned an error (${res.status}).`);
+    if (!res.ok || !data || data.error) {
+      const msg = (data && data.error) || `The server returned an error (${res.status}).`;
+      const details = (data && data.notes || []).join("\n");
+      throw new Error(details ? msg + "\n" + details : msg);
+    }
     render(data, Date.now() - started);
   } catch (err) {
     setStatus(err.message === "Failed to fetch" ? "Couldn't reach the search server." : err.message, true);
