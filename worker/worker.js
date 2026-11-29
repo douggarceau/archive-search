@@ -1,4 +1,4 @@
-// Archive Search — Cloudflare Worker (name: archive-search)
+// Archive Search - Cloudflare Worker (name: archive-search)
 // Makes every call to Anthropic, OpenAI and archive.org for the static front end.
 //
 // Secrets (add in the Cloudflare dashboard, never in code):
@@ -39,7 +39,6 @@ const TYPE_LABELS = {
   images: "Images and photos",
   web: "Old websites",
 };
-const THIS_YEAR = new Date().getUTCFullYear();
 const YEAR_RANGES = {
   any: null,
   pre1900: [1000, 1899],
@@ -47,7 +46,7 @@ const YEAR_RANGES = {
   "1950-1979": [1950, 1979],
   "1980-1999": [1980, 1999],
   "2000-2009": [2000, 2009],
-  "2010-now": [2010, THIS_YEAR],
+  "2010-now": [2010, 2100], // upper bound filled in per request
 };
 const SORTS = {
   best: "",
@@ -96,8 +95,14 @@ Reply with JSON only, no markdown, in exactly this shape:
 {"understood":"","searches":[{"label":"","why":"","kind":"metadata|fulltext|wayback","query":"","sort":""}],"tips":[]}
 Write 4 to 7 searches.`;
 
+function yearRange(key) {
+  const yr = YEAR_RANGES[key];
+  if (!yr) return null;
+  return key === "2010-now" ? [yr[0], new Date().getUTCFullYear()] : yr;
+}
+
 function userPrompt({ q, type, years, sort }) {
-  const yr = YEAR_RANGES[years];
+  const yr = yearRange(years);
   return [
     `Request: ${q}`,
     `Type: ${TYPE_LABELS[type]}${TYPE_FILTERS[type] ? ` (the system adds "${TYPE_FILTERS[type]}" to every metadata search for you)` : ""}`,
@@ -109,9 +114,6 @@ function userPrompt({ q, type, years, sort }) {
 
 // ---------------------------------------------------------------- entry
 export default {
-  // exposed only for local tests
-  _internals: { sanitizeQuery: (q) => sanitizeQuery(q), mergeSearches: (l) => mergeSearches(l), applyFilters: (q, p) => applyFilters(q, p), runSearch: (p, e) => runSearch(p, e) },
-
   async fetch(request, env, ctx) {
     const origin = request.headers.get("Origin") || "";
     if (!ALLOWED_ORIGINS.includes(origin)) {
@@ -258,8 +260,8 @@ function parseJSON(text) {
 // (e.g. inside "Star Wars: A New Hope" or title:(star wars: new hope)).
 function sanitizeQuery(q) {
   let s = String(q || "")
-    .replace(/[‘’‛ʼ'`%]/g, "")
-    .replace(/[“”]/g, '"')
+    .replace(/[\u2018\u2019\u201B\u02BC'`%]/g, "")
+    .replace(/[\u201C\u201D]/g, '"')
     .replace(/\s+/g, " ")
     .trim();
   // colons inside "quoted phrases"
@@ -326,7 +328,7 @@ function applyFilters(query, { type, years }) {
   const parts = [`(${query})`];
   const tf = TYPE_FILTERS[type];
   if (tf && !/\bmediatype:/i.test(query)) parts.push(tf);
-  const yr = YEAR_RANGES[years];
+  const yr = yearRange(years);
   if (yr && !/\b(year|date):/i.test(query)) parts.push(`year:[${yr[0]} TO ${yr[1]}]`);
   return parts.length === 1 ? query : parts.join(" AND ");
 }
