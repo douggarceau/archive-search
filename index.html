@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Archive Search</title>
-<meta name="description" content="A better search for the Internet Archive: Claude and ChatGPT write precise searches, run them live, and rank the real results.">
+<meta name="description" content="A better search for the Internet Archive: two LLMs write precise searches, the searches run live, and the real results are ranked.">
 <style>
   :root {
     --bg: #f7f5f0; --panel: #ffffff; --ink: #1d1b18; --muted: #6b665e; --line: #e3ded4;
@@ -79,7 +79,7 @@
   <header>
     <h1>AI-assisted Archive Search</h1>
     <p><a id="catalogLink" href="https://douggarceau.com/archive-search/" target="_top">Search the full catalog and inside texts →</a></p>
-    <p>Describe what you want in plain English. Claude and ChatGPT write precise Internet Archive searches, the searches run live, and Claude ranks the real results.</p>
+    <p>Describe what you want in plain English. Two LLMs write precise Internet Archive searches, the searches run live, and an LLM ranks the real results.</p>
   </header>
 
   <form id="form">
@@ -148,7 +148,7 @@ const WORKER_URL = "https://archive-search.douggarceau.workers.dev";
 const $ = id => document.getElementById(id);
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 const nf = new Intl.NumberFormat();
-const whoLabel = s => s === "claude" ? "Claude" : s === "chatgpt" ? "ChatGPT" : s;
+const whoLabel = s => s === "claude" ? "Model A" : s === "chatgpt" ? "Model B" : s;
 const whoChips = list => (list || []).map(s => `<span class="who">${esc(whoLabel(s))}</span>`).join("");
 
 function setStatus(msg, isError) {
@@ -173,7 +173,7 @@ $("form").addEventListener("submit", async e => {
 
   $("go").disabled = true;
   const started = Date.now();
-  const steps = ["Asking Claude and ChatGPT to write searches", "Running searches on archive.org", "Ranking the results"];
+  const steps = ["Asking two LLMs to write searches", "Running searches on archive.org", "Ranking the results"];
   const tick = () => {
     const s = Math.floor((Date.now() - started) / 1000);
     setStatus(`${steps[Math.min(2, Math.floor(s / 12))]}… ${s}s`);
@@ -188,7 +188,7 @@ $("form").addEventListener("submit", async e => {
     try { data = await res.json(); } catch {}
     if (!res.ok || !data || data.error) {
       const msg = (data && data.error) || `The server returned an error (${res.status}).`;
-      const details = (data && data.notes || []).join("\n");
+      const details = (data && data.notes || []).join("\n").replace(/Claude/g,"Model A").replace(/ChatGPT/g,"Model B");
       throw new Error(details ? msg + "\n" + details : msg);
     }
     render(data, Date.now() - started);
@@ -228,13 +228,13 @@ $("moreBtn").addEventListener("click", () => {
 function render(d, ms) {
   $("out").classList.remove("hidden");
   const u = [];
-  if (d.understood?.claude) u.push(`<p><span class="who">Claude</span>${esc(d.understood.claude)}</p>`);
-  if (d.understood?.chatgpt) u.push(`<p><span class="who">ChatGPT</span>${esc(d.understood.chatgpt)}</p>`);
-  $("understood").innerHTML = u.join("") || "<p>—</p>";
+  if (d.understood?.claude) u.push(`<p><span class="who">Model A</span>${esc(d.understood.claude)}</p>`);
+  if (d.understood?.chatgpt) u.push(`<p><span class="who">Model B</span>${esc(d.understood.chatgpt)}</p>`);
+  $("understood").innerHTML = u.join("") || "<p>None</p>";
 
   const results = d.results || [];
   $("resultsHead").textContent = results.length
-    ? `${results.length} AI picks from ${nf.format(d.totalPooled)} sampled items`
+    ? `${results.length} ranked picks from ${nf.format(d.totalPooled)} sampled items`
     : "No ranked picks from this sample";
   $("results").innerHTML = results.map(itemHtml).join("");
 
@@ -271,14 +271,14 @@ function render(d, ms) {
       <span class="count ${s.count ? "some" : "zero"}">${nf.format(s.count || 0)} found</span>
       <div class="small">${esc(s.why)}</div>
       ${s.broadenedFrom ? `<div class="small">Broadened from <code>${esc(s.broadenedFrom)}</code> (found 0)</div>` : ""}
-      <code>${esc(s.fullQuery)}${s.sort ? `  — sort: ${esc(s.sort)}` : ""}</code>
+      <code>${esc(s.fullQuery)}${s.sort ? ` · sort: ${esc(s.sort)}` : ""}</code>
       ${s.error ? `<div class="small" style="color:var(--bad)">Error: ${esc(s.error)}</div>` : ""}
       <a class="small" href="${esc(s.link)}" target="_blank" rel="noopener">Open this search on archive.org</a>
     </div>`).join("") + (d.droppedWayback ? `<p class="small">${d.droppedWayback} web address(es) had no Wayback captures and were dropped.</p>` : "");
 
   const notes = d.notes || [];
   $("notesBox").classList.toggle("hidden", !notes.length);
-  $("notes").innerHTML = notes.map(n => `<li>${esc(n)}</li>`).join("");
+  $("notes").innerHTML = notes.map(n => `<li>${esc(String(n).replace(/Claude/g,"Model A").replace(/ChatGPT/g,"Model B"))}</li>`).join("");
 
   setStatus(`Done in ${(ms / 1000).toFixed(1)}s.${typeof d.remaining === "number" ? ` ${d.remaining} searches left this hour.` : ""}`);
 }
