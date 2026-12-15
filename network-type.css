@@ -1,0 +1,50 @@
+@import url("https://fonts.googleapis.com/css2?family=Playfair+Display:wght@700;900&family=PT+Serif:ital,wght@0,400;0,700;1,400&family=Libre+Franklin:wght@400;500;600;700;800&display=swap");
+/* Shared screen typography, December 2026. Keep printed documents, media and hidden labels intact. */
+@layer publication {
+@media screen {
+ html:root{
+  --publication-page:#0A1428;--publication-surface:#0F1F36;--publication-panel:#13294A;
+  --publication-ink:#F4F6F9;--publication-soft:#D2D6DB;--publication-cream:#F3E9D2;--publication-edge:#6688AE;
+  --publication-title:"Playfair Display",Georgia,serif;--publication-text:"PT Serif",Georgia,serif;--publication-ui:"Libre Franklin",system-ui,sans-serif;
+  color-scheme:dark;
+ }
+ html:root,html:root body{background-color:var(--publication-page)!important;color:var(--publication-ink)!important}
+ html:root body{font:400 19px/1.6 var(--publication-text)!important}
+ html:root body :is(h1,h2,h3,h4,h5,h6):not(.sr-only,.visually-hidden,.screen-reader-text){
+  font:700 22px/1.22 var(--publication-title)!important;color:var(--publication-ink)!important;
+  letter-spacing:normal!important;overflow-wrap:anywhere;text-wrap:pretty
+ }
+ html:root body h1:not(.sr-only,.visually-hidden,.screen-reader-text){font:900 clamp(28px,3.3vw,42px)/1.14 var(--publication-title)!important}
+ html:root body h2:not(.sr-only,.visually-hidden,.screen-reader-text){font-size:clamp(23px,2.6vw,30px)!important}
+ html:root body :is(h4,h5,h6):not(.sr-only,.visually-hidden,.screen-reader-text){font-size:18px!important}
+ html:root body :is(#name.mname,#fw-title,.mast h1.logo,.nd-mark h1,.inm h1.mk,#portfolio-head h1,#edition-title>a,.enclave-box h1,.fw-mast h1,.identity h1,.site-header h1,.hero>h1):not(.sr-only,.visually-hidden,.screen-reader-text){
+  font:900 clamp(28px,5vw,58px)/1.08 var(--publication-title)!important;letter-spacing:.01em!important;color:var(--publication-cream)!important;overflow-wrap:anywhere;text-wrap:balance
+ }
+ html:root body :is(p,blockquote,dd,li,figcaption,td){font-family:var(--publication-text)!important;overflow-wrap:anywhere}
+ html:root body :is(main,article,.content,.prose,.story-body,.reading,.chapter,.w)>:is(p,blockquote,dd):not([class]),html:root body :is(.prose,.story-body,.article-body,.chapter-body,.reading,.entry-content) p{font-size:19px!important;line-height:1.6!important}
+ html:root body :is(nav,button,input,select,textarea,label,summary,th,.eyebrow,.kicker,.meta,.byline,.nd-nav,.nav,.nav a,nav a){font-family:var(--publication-ui)!important}
+ html:root body :is(input:not([type=range],[type=checkbox],[type=radio],[type=hidden],[type=color],[type=image]),textarea,select){font-size:16px!important;max-width:100%;box-sizing:border-box}
+ html:root body :is(figcaption,.src,.cap,.note,.footnote,footer):not(.sr-only){font:400 16px/1.5 var(--publication-text)!important}
+ html:root body :is(.byline,.meta,.eyebrow,.kicker){font-size:14px!important;line-height:1.4!important}
+ html:root body :is(nav,.nav) a:not(.logo,.brand,.news-promo,.nd-hero,.np-revenue,.wm27,.nb27,.nd-action,.nd-ad,.nd-help){font-size:14px!important;line-height:1.35!important}
+ html:root body :is(.card,.panel,.box,.news-row,.nd-news,.grid,.feed,.heading,.resultline)>*{min-width:0}
+ html:root body :is(.card,.panel,.box,.nd-news,.nd-report,.tile,.sidebar) :is(h2,h3,.panel-title):not(.sr-only){font:700 18px/1.28 var(--publication-title)!important}
+ html:root body :is(.nd-hero,#hero27) .ht{font:700 clamp(26px,3vw,42px)/1.16 var(--publication-title)!important}
+ html:root body :is(.nd-hero,#hero27) .hd{font:400 16px/1.45 var(--publication-text)!important}
+ html:root body :is(.nd-news,.panel,.card,.box,.tile,.mast,.nd-mark,.nd-cap,.nav,.sidebar,.site-header,.page-heading,.news-card,.nav-dd-menu,.topbar,dialog,.modal,.toolbar,.nv):not(img,svg,canvas,video,picture){background-color:var(--publication-panel)!important;color:var(--publication-ink)!important;border-color:var(--publication-edge)!important}
+ html:root body :is(.nd-cap,.nd-hero,.nd-nav,.nd-news,.panel-title,.nv,.nav,.topbar,.page-heading,.toolbar){background-image:none!important}
+ html:root body :is(.nd-hero,.nd-nav,.nd-headlines>a,.panel-content,.record,.paperPanel,.result,.results,.drawer,.menu,.box .box,.card .card){background-color:var(--publication-surface)!important;color:var(--publication-ink)!important}
+ html:root body :is(.nd-nav,.nd-top,.np-set,.mast,.site-header,.nav,.nv,.panel,.card,.nd-news,.toolbar,.page-heading) a:any-link{color:var(--publication-cream)!important}
+ html:root body :is(.nd-mark,.nd-hero,.nd-news,.nd-nav,.nd-top,.np-set,.mast,.site-header,.panel-title,.page-heading) :is(h1,h2,h3,button,.ht,.hd,span):not(.sr-only){color:var(--publication-ink)!important}
+ html:root body :is(.nd-mark,.mast,.nd-news,.site-header,.panel-title,.page-heading) :is(h1,h2,h3):not(.sr-only){color:var(--publication-cream)!important}
+ html:root body :is(input:not([type=range],[type=checkbox],[type=radio],[type=hidden],[type=color],[type=image]),textarea,select,option){
+  background-color:var(--publication-surface)!important;color:var(--publication-ink)!important;border-color:var(--publication-edge)!important
+ }
+ html:root body :is(input,textarea)::placeholder{color:var(--publication-soft);opacity:1}
+ html:root body :focus-visible{outline:3px solid var(--publication-cream);outline-offset:2px}
+ @media(max-width:700px){
+  html:root body :is(main,article,.content,.prose,.story-body,.reading,.chapter,.w)>:is(p,blockquote,dd):not([class]),html:root body :is(.prose,.story-body,.article-body,.chapter-body,.reading,.entry-content) p{font-size:18px!important}
+  html:root body :is(.page-heading,.invite-actions,.toolbar){flex-wrap:wrap}
+ }
+}
+}
