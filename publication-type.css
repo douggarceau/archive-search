@@ -1,0 +1,16 @@
+@import url("https://fonts.googleapis.com/css2?family=Playfair+Display:wght@700;900&family=PT+Serif:ital,wght@0,400;0,700;1,400&family=Libre+Franklin:wght@600;800&display=swap");
+@media screen {
+html:root,html:root body{background-color:#0A1428!important;color:#F4F6F9!important}
+html:root body{font:400 19px/1.65 "PT Serif",Georgia,serif!important}
+html:root body :is(h1,h2,h3,h4):not(.sr-only){font:700 22px/1.18 "Playfair Display",Georgia,serif!important;color:#F4F6F9!important;letter-spacing:normal!important;overflow-wrap:anywhere;text-transform:none!important}
+html:root body h1:not(.sr-only){font-weight:900!important;font-size:clamp(28px,3.3vw,42px)!important}
+html:root body h2:not(.sr-only){font-size:clamp(23px,2.6vw,30px)!important}
+html:root body h4:not(.sr-only){font-size:18px!important}
+html:root body :is(p,dd,blockquote){font-family:"PT Serif",Georgia,serif!important}
+html:root body :is(nav,button,input,select,summary,label,th){font-family:"Libre Franklin",system-ui,sans-serif!important}
+html:root body input[type=search]{font-size:16px!important;max-width:100%;box-sizing:border-box}
+html:root body :is(.note,.src,.cap,figcaption,footer){font:400 16px/1.5 "PT Serif",Georgia,serif!important}
+}@media screen and (max-width:700px){
+main#main:has(#scientist),main#main #scientist,main#main #scientist .six>*{min-width:0;max-width:100%;overflow-wrap:anywhere}
+main#main:has(#scientist) {overflow-x:auto}
+}
